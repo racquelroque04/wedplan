@@ -1,81 +1,69 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    /* Wedding warm & romantic palette */
+    --background: oklch(0.985 0.005 75);
+    --foreground: oklch(0.25 0.02 60);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.25 0.02 60);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.25 0.02 60);
+    --primary: oklch(0.55 0.12 35);
+    --primary-foreground: oklch(0.99 0.002 75);
+    --secondary: oklch(0.93 0.02 350);
+    --secondary-foreground: oklch(0.35 0.04 350);
+    --muted: oklch(0.95 0.008 75);
+    --muted-foreground: oklch(0.5 0.02 60);
+    --accent: oklch(0.78 0.08 350);
+    --accent-foreground: oklch(0.25 0.02 60);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.809 0.105 251.813);
-    --chart-2: oklch(0.623 0.214 259.815);
-    --chart-3: oklch(0.546 0.245 262.881);
-    --chart-4: oklch(0.488 0.243 264.376);
-    --chart-5: oklch(0.424 0.199 265.638);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-}
+    --border: oklch(0.9 0.01 75);
+    --input: oklch(0.9 0.01 75);
+    --ring: oklch(0.55 0.12 35);
+    --chart-1: oklch(0.55 0.12 35);
+    --chart-2: oklch(0.78 0.08 350);
+    --chart-3: oklch(0.6 0.1 150);
+    --chart-4: oklch(0.75 0.1 85);
+    --chart-5: oklch(0.65 0.08 35);
+    --radius: 0.75rem;
+    --sidebar: oklch(0.985 0.005 75);
+    --sidebar-foreground: oklch(0.25 0.02 60);
+    --sidebar-primary: oklch(0.55 0.12 35);
+    --sidebar-primary-foreground: oklch(0.99 0.002 75);
+    --sidebar-accent: oklch(0.93 0.02 350);
+    --sidebar-accent-foreground: oklch(0.25 0.02 60);
+    --sidebar-border: oklch(0.9 0.01 75);
+    --sidebar-ring: oklch(0.55 0.12 35);
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.809 0.105 251.813);
-    --chart-2: oklch(0.623 0.214 259.815);
-    --chart-3: oklch(0.546 0.245 262.881);
-    --chart-4: oklch(0.488 0.243 264.376);
-    --chart-5: oklch(0.424 0.199 265.638);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    /* Custom wedding colors for direct use */
+    --warm-50: oklch(0.985 0.005 75);
+    --warm-100: oklch(0.96 0.008 75);
+    --warm-200: oklch(0.9 0.01 75);
+    --warm-300: oklch(0.8 0.02 60);
+    --warm-500: oklch(0.5 0.02 60);
+    --warm-700: oklch(0.35 0.02 60);
+    --warm-900: oklch(0.25 0.02 60);
+    --primary-500: oklch(0.55 0.12 35);
+    --primary-600: oklch(0.48 0.12 35);
+    --primary-700: oklch(0.42 0.12 35);
+    --accent-400: oklch(0.82 0.08 350);
+    --accent-500: oklch(0.78 0.08 350);
+    --accent-600: oklch(0.7 0.1 350);
+    --sage-400: oklch(0.65 0.08 150);
+    --sage-500: oklch(0.6 0.1 150);
+    --sage-600: oklch(0.52 0.1 150);
+    --gold-400: oklch(0.8 0.12 85);
+    --gold-500: oklch(0.75 0.12 85);
+    --gold-600: oklch(0.68 0.12 85);
 }
 
 @theme inline {
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'Inter', sans-serif;
+    --font-serif: 'Playfair Display', serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -114,16 +102,40 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --color-warm-50: var(--warm-50);
+    --color-warm-100: var(--warm-100);
+    --color-warm-200: var(--warm-200);
+    --color-warm-300: var(--warm-300);
+    --color-warm-500: var(--warm-500);
+    --color-warm-700: var(--warm-700);
+    --color-warm-900: var(--warm-900);
+    --color-primary-500: var(--primary-500);
+    --color-primary-600: var(--primary-600);
+    --color-primary-700: var(--primary-700);
+    --color-accent-400: var(--accent-400);
+    --color-accent-500: var(--accent-500);
+    --color-accent-600: var(--accent-600);
+    --color-sage-400: var(--sage-400);
+    --color-sage-500: var(--sage-500);
+    --color-sage-600: var(--sage-600);
+    --color-gold-400: var(--gold-400);
+    --color-gold-500: var(--gold-500);
+    --color-gold-600: var(--gold-600);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
+  }
   body {
     @apply bg-background text-foreground;
-    }
+    font-size: 14px;
+  }
   html {
     @apply font-sans;
-    }
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-serif);
+    @apply font-semibold;
+  }
 }
