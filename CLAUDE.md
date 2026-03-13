@@ -36,6 +36,7 @@ Website2/
 │   │                          # useBudget, useTasks, useFiles
 │   ├── lib/                   # supabase.ts, env.ts, utils.ts, stripe.ts, plan-limits.ts,
 │   │                          # csv.ts, audit.ts, wedding-tasks-template.ts, error.ts
+│   ├── test/                  # setup.ts, test-utils.tsx, mocks.ts
 │   └── types/                 # index.ts (all DB row types and enums)
 │
 ├── supabase/
@@ -44,6 +45,9 @@ Website2/
 │       ├── create-checkout/   # Stripe checkout session
 │       ├── stripe-webhook/    # Stripe webhook handler
 │       ├── submit-rsvp/       # Public RSVP submission
+│       ├── send-rsvp-invites/ # Batch email RSVP links to guests via Resend
+│       ├── send-partner-invite/ # Invite partner/coordinator via email
+│       ├── send-task-reminders/ # Email upcoming task reminders
 │       ├── export-data/       # CSV/JSON data export
 │       └── contact-support/   # Email via Resend
 │
@@ -171,6 +175,42 @@ All custom colors are defined as CSS variables in `src/index.css` and mapped in 
 
 ---
 
+## Testing Standards
+
+### Framework
+
+- **Vitest** + **Happy DOM** + **React Testing Library** + **@testing-library/user-event**
+- Config: `vitest.config.ts` (environment: `happy-dom`, globals: `true`)
+- Setup file: `src/test/setup.ts`
+- Test utilities: `src/test/test-utils.tsx` (provides `renderWithProviders` wrapper)
+- Mock helpers: `src/test/mocks.ts` (mock user, session, wedding, guests, Supabase client)
+
+### Rules
+
+- **Every new feature must include tests** — no PR/phase is complete without them
+- Test files live next to the source file: `Component.tsx` → `Component.test.tsx`
+- Unit tests for all pure logic (utilities, helpers, template generators, plan limits)
+- Integration tests for all pages and forms (rendering, validation, user interactions)
+- Mock Supabase client for component tests — never hit real database in tests
+- Use `renderWithProviders()` from `src/test/test-utils.tsx` for components that need
+  React Query + Router context
+- Run `npm run test:run` before marking any phase complete — all tests must pass
+
+### What to Test
+
+- **Utility functions:** input/output correctness, edge cases
+- **Form components:** field rendering, validation errors, submit behavior
+- **Page components:** key content renders, navigation links present, conditional UI states
+- **Hooks (where practical):** mock Supabase responses, verify query/mutation behavior
+- **Plan limits:** free vs premium feature flags, guest limits
+
+### Commands
+
+- `npm test` — watch mode (during development)
+- `npm run test:run` — single run (CI / before marking phase complete)
+
+---
+
 ## Code Standards
 
 ### General
@@ -233,9 +273,12 @@ Full schema is in `supabase/schema.sql`. Key tables:
 | `budget_items` | Budget line items | `category`, `planned_amount`, `actual_amount` |
 | `tasks` | Planning checklist | `title`, `due_date`, `status`, `is_auto_generated` |
 | `files` | Uploaded files metadata | `storage_path`, `linked_entity_type`, `linked_entity_id` |
+| `wedding_invites` | Pending partner/coordinator invitations | `email`, `role`, `token`, `expires_at`, `accepted_at` |
 | `audit_logs` | Action history | `action`, `entity_type`, `entity_id`, `metadata` |
 
-All tables have RLS enabled. Access is scoped through `wedding_members` join.
+All tables have RLS enabled. Access is scoped through `SECURITY DEFINER` helper functions
+(`is_wedding_member`, `is_wedding_admin`) that query `wedding_members` directly, bypassing
+RLS to prevent circular policy references. Supports owner, partner, and coordinator roles.
 
 ---
 
@@ -260,6 +303,7 @@ Edge function secrets (set in Supabase dashboard per project — never in fronte
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 RESEND_API_KEY
+RESEND_FROM_EMAIL              # e.g. hello@wedplan.app
 SUPABASE_SERVICE_ROLE_KEY
 ```
 
@@ -338,27 +382,39 @@ premium: { maxGuests: Infinity, fileUploads: true, csvImport: true, weddingWebsi
 - [x] Guest manager (useGuests hook, GuestTable, GuestForm, Guests page)
 - [x] Free tier guest limit enforcement (30 guests)
 - [x] PlanGate + UpgradePrompt components
+- [x] Tests: Landing page, Login page, Signup page, plan-limits, wedding-tasks-template, cn()
 
-### Phase 2: Planning Tools — COMPLETE (except file uploads)
+### Phase 2: Planning Tools — COMPLETE
 
 - [x] Supplier manager (useSuppliers hook, SupplierTable, SupplierForm, Suppliers page)
 - [x] Budget tracker (useBudget hook, BudgetTable, BudgetChart, BudgetForm, Budget page)
 - [x] Task manager (useTasks hook, TaskList, TaskForm, Timeline page)
-- [ ] File uploads — premium (useFiles hook, FileUpload component, Supabase Storage bucket)
+- [x] File uploads — premium (useFiles hook, FileUpload component, Supabase Storage bucket)
+- [x] Tests: useFiles hook, FileUpload component, Suppliers page, Budget page, Timeline page
 
-### Phase 3: Growth Engine + Payments — NOT STARTED
+### Phase 3: Growth Engine + Payments — IN PROGRESS
 
-- [ ] Stripe products and Price IDs configured in Stripe Dashboard
-- [ ] create-checkout edge function
-- [ ] stripe-webhook edge function
-- [ ] Pricing page upgrade flow (currently static, needs Stripe integration)
-- [ ] UpgradePrompt wired to Stripe checkout
-- [ ] Settings page — Plan section with upgrade button wired to Stripe
+- [x] Stripe products and Price IDs configured in Stripe Dashboard
+- [x] create-checkout edge function
+- [x] stripe-webhook edge function
+- [x] Pricing page upgrade flow wired to Stripe checkout
+- [x] UpgradePrompt wired to Stripe checkout
+- [x] Settings page — Plan section with upgrade button wired to Stripe
+- [x] useCheckout hook (frontend checkout flow)
+- [x] Tests: Stripe price ID mapping, Pricing page rendering
 - [ ] Public RSVP page (RSVPPublic.tsx — /rsvp/:slug)
 - [ ] submit-rsvp edge function
 - [ ] "Powered by WedPlan" footer on RSVP page
+- [ ] Guest RSVP invitations — send-rsvp-invites edge function (batch email via Resend)
+- [ ] "Send Invitations" UI on Guests page (select guests, send personalized RSVP links)
+- [ ] Add `invitation_sent_at` column to `guests` table
+- [ ] Partner/coordinator invitations — send-partner-invite edge function
+- [ ] "Invite Partner" UI on Settings page (enter email, select role)
+- [ ] `wedding_invites` table (email, role, token, expires_at, accepted_at)
 - [ ] Wedding website — premium (WeddingWebsite.tsx — /w/:slug)
 - [ ] Wedding website editor (WeddingWebsiteEditor.tsx)
+- [ ] Tests: Pricing page, RSVP page, Wedding website, Stripe price ID mapping,
+      email invitation tests
 
 ### Phase 4: Polish + Launch — NOT STARTED
 
@@ -367,11 +423,15 @@ premium: { maxGuests: Infinity, fileUploads: true, csvImport: true, weddingWebsi
 - [ ] Contact support form + edge function (contact-support)
 - [ ] Audit logging utility (src/lib/audit.ts)
 - [ ] Add audit log calls to all CRUD hooks
-- [ ] Settings page — full (Profile editing, Wedding Details, Plan, Export, Support)
+- [ ] Task reminders — send-task-reminders edge function (upcoming tasks digest via Resend)
+- [ ] Post-wedding memory export email (scheduled 1 week after wedding_date)
+- [ ] Settings page — full (Profile editing, Wedding Details, Plan, Invitations, Export, Support)
 - [ ] Mobile responsiveness pass (all pages)
 - [ ] Loading states (LoadingSpinner component)
 - [ ] Empty states review (all pages)
 - [ ] Error boundary (ErrorBoundary component, src/lib/error.ts)
+- [ ] Tests: CSV parsing/generation, audit logging utility, error boundary,
+      email template tests, full test suite pass (`npm run test:run` all green)
 
 ---
 
@@ -383,6 +443,8 @@ premium: { maxGuests: Infinity, fileUploads: true, csvImport: true, weddingWebsi
 4. Does this touch pricing or plan limits? If yes, use `plan-limits.ts` — never hardcode.
 5. Does this touch environment config? If yes, use `env.ts` — never read `import.meta.env` directly.
 6. Is there any duplicated logic that should be extracted?
+7. **Have you written tests for this feature?** Every new component, hook, or utility
+   must have a corresponding `.test.ts(x)` file. Run `npm run test:run` before done.
 
 If any answer is unclear — **ask before proceeding.**
 

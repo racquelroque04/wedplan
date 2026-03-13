@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -27,9 +27,15 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 export default function Login() {
   const navigate = useNavigate()
-  const { signIn, signInWithGoogle } = useAuth()
+  const { user, loading, signIn, signInWithGoogle } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+
+  useEffect(() => {
+    if (!loading && user) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [user, loading, navigate])
 
   const {
     register,
@@ -61,8 +67,10 @@ export default function Login() {
   async function handleGoogleSignIn() {
     setIsGoogleLoading(true)
     try {
-      await signInWithGoogle()
+      const result = await signInWithGoogle()
+      console.log('Google sign-in result:', result)
     } catch (error) {
+      console.error('Google sign-in error:', error)
       toast.error(
         error instanceof Error ? error.message : 'Failed to sign in with Google'
       )

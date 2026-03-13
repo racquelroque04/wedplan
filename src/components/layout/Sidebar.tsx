@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   Settings,
   Heart,
+  Crown,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useWedding } from '@/hooks/useWedding'
@@ -20,6 +21,7 @@ const navItems = [
   { to: '/budget', label: 'Budget', icon: Wallet },
   { to: '/timeline', label: 'Timeline', icon: CalendarCheck },
   { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/pricing', label: 'Pricing', icon: Crown },
 ]
 
 export default function Sidebar() {
@@ -56,15 +58,20 @@ export default function Sidebar() {
       </nav>
 
       <div className="border-t border-warm-200 px-5 py-3">
-        <Badge
-          variant={planType === 'premium' ? 'default' : 'secondary'}
-          className={cn(
-            'text-xs',
-            planType === 'premium' && 'bg-gold-500 text-white hover:bg-gold-600'
-          )}
-        >
-          {planType === 'premium' ? 'Premium' : 'Free'}
-        </Badge>
+        {planType === 'premium' ? (
+          <div className="flex items-center gap-2">
+            <Crown className="h-4 w-4 text-gold-500" />
+            <span className="text-xs font-medium text-warm-700">Premium Plan</span>
+          </div>
+        ) : (
+          <NavLink
+            to="/pricing"
+            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-warm-600 transition-colors hover:bg-warm-100"
+          >
+            <Crown className="h-4 w-4 text-gold-500" />
+            <span>Free Plan — <span className="text-primary-600">Upgrade</span></span>
+          </NavLink>
+        )}
       </div>
     </aside>
   )

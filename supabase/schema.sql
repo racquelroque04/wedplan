@@ -1,7 +1,32 @@
 -- WedPlan Database Schema
 -- Run this in Supabase SQL Editor
 
+-- ============================================================
+-- RLS Helper: SECURITY DEFINER function to check wedding membership
+-- Bypasses RLS so policies never cause circular references.
+-- Supports owner, partner, and coordinator roles.
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION public.is_wedding_member(w_id UUID)
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.wedding_members
+    WHERE wedding_id = w_id AND user_id = auth.uid()
+  );
+$$ LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public;
+
+CREATE OR REPLACE FUNCTION public.is_wedding_admin(w_id UUID)
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.wedding_members
+    WHERE wedding_id = w_id AND user_id = auth.uid() AND role = 'admin'
+  );
+$$ LANGUAGE sql SECURITY DEFINER STABLE SET search_path = public;
+
+-- ============================================================
 -- Profiles table (extends auth.users)
+-- ============================================================
+
 CREATE TABLE profiles (
   id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   full_name TEXT NOT NULL DEFAULT '',
@@ -23,7 +48,7 @@ CREATE POLICY "Users can update own profile"
 CREATE OR REPLACE FUNCTION handle_new_user()
 RETURNS TRIGGER AS $$
 BEGIN
-  INSERT INTO profiles (id, full_name, avatar_url)
+  INSERT INTO public.profiles (id, full_name, avatar_url)
   VALUES (
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
@@ -31,13 +56,16 @@ BEGIN
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION handle_new_user();
 
+-- ============================================================
 -- Weddings table
+-- ============================================================
+
 CREATE TABLE weddings (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   name TEXT NOT NULL,
@@ -53,7 +81,22 @@ CREATE TABLE weddings (
 
 ALTER TABLE weddings ENABLE ROW LEVEL SECURITY;
 
+CREATE POLICY "Users can view their weddings"
+  ON weddings FOR SELECT
+  USING (owner_id = auth.uid() OR public.is_wedding_member(id));
+
+CREATE POLICY "Users can create weddings"
+  ON weddings FOR INSERT
+  WITH CHECK (auth.uid() = owner_id);
+
+CREATE POLICY "Admins can update their weddings"
+  ON weddings FOR UPDATE
+  USING (owner_id = auth.uid() OR public.is_wedding_admin(id));
+
+-- ============================================================
 -- Wedding members table
+-- ============================================================
+
 CREATE TABLE wedding_members (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -71,34 +114,18 @@ CREATE POLICY "Users can view their wedding memberships"
 CREATE POLICY "Admins can manage wedding members"
   ON wedding_members FOR ALL
   USING (
-    wedding_id IN (
-      SELECT wedding_id FROM wedding_members
-      WHERE user_id = auth.uid() AND role = 'admin'
-    )
+    public.is_wedding_admin(wedding_id)
+    OR wedding_id IN (SELECT id FROM weddings WHERE owner_id = auth.uid())
   );
 
 CREATE POLICY "Users can insert their own membership"
   ON wedding_members FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
--- Wedding RLS policies (need wedding_members first)
-CREATE POLICY "Users can view their weddings"
-  ON weddings FOR SELECT
-  USING (
-    id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
-
-CREATE POLICY "Users can create weddings"
-  ON weddings FOR INSERT
-  WITH CHECK (auth.uid() = owner_id);
-
-CREATE POLICY "Admins can update their weddings"
-  ON weddings FOR UPDATE
-  USING (
-    id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid() AND role = 'admin')
-  );
-
+-- ============================================================
 -- Guests table
+-- ============================================================
+
 CREATE TABLE guests (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -118,11 +145,12 @@ ALTER TABLE guests ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their wedding guests"
   ON guests FOR ALL
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
+-- ============================================================
 -- Suppliers table
+-- ============================================================
+
 CREATE TABLE suppliers (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -142,11 +170,12 @@ ALTER TABLE suppliers ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their wedding suppliers"
   ON suppliers FOR ALL
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
+-- ============================================================
 -- Budget items table
+-- ============================================================
+
 CREATE TABLE budget_items (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -160,11 +189,12 @@ ALTER TABLE budget_items ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their wedding budget"
   ON budget_items FOR ALL
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
+-- ============================================================
 -- Tasks table
+-- ============================================================
+
 CREATE TABLE tasks (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -180,11 +210,12 @@ ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their wedding tasks"
   ON tasks FOR ALL
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
+-- ============================================================
 -- Files table
+-- ============================================================
+
 CREATE TABLE files (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -200,11 +231,12 @@ ALTER TABLE files ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can manage their wedding files"
   ON files FOR ALL
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
+-- ============================================================
 -- Audit logs table
+-- ============================================================
+
 CREATE TABLE audit_logs (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   wedding_id UUID REFERENCES weddings(id) ON DELETE CASCADE NOT NULL,
@@ -220,29 +252,27 @@ ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Users can view their wedding audit logs"
   ON audit_logs FOR SELECT
-  USING (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  USING (public.is_wedding_member(wedding_id));
 
 CREATE POLICY "System can insert audit logs"
   ON audit_logs FOR INSERT
-  WITH CHECK (
-    wedding_id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
-  );
+  WITH CHECK (public.is_wedding_member(wedding_id));
 
--- Create storage bucket for wedding files
+-- ============================================================
+-- Storage bucket for wedding files
+-- ============================================================
+
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('files', 'files', false)
 ON CONFLICT DO NOTHING;
 
--- Storage policies
 CREATE POLICY "Users can upload wedding files"
   ON storage.objects FOR INSERT
   WITH CHECK (
     bucket_id = 'files'
-    AND (storage.foldername(name))[1] IN (
-      SELECT id::text FROM weddings
-      WHERE id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
+    AND array_length(storage.foldername(name), 1) > 0
+    AND public.is_wedding_member(
+      ((storage.foldername(name))[1])::uuid
     )
   );
 
@@ -250,9 +280,9 @@ CREATE POLICY "Users can view wedding files"
   ON storage.objects FOR SELECT
   USING (
     bucket_id = 'files'
-    AND (storage.foldername(name))[1] IN (
-      SELECT id::text FROM weddings
-      WHERE id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
+    AND array_length(storage.foldername(name), 1) > 0
+    AND public.is_wedding_member(
+      ((storage.foldername(name))[1])::uuid
     )
   );
 
@@ -260,8 +290,8 @@ CREATE POLICY "Users can delete wedding files"
   ON storage.objects FOR DELETE
   USING (
     bucket_id = 'files'
-    AND (storage.foldername(name))[1] IN (
-      SELECT id::text FROM weddings
-      WHERE id IN (SELECT wedding_id FROM wedding_members WHERE user_id = auth.uid())
+    AND array_length(storage.foldername(name), 1) > 0
+    AND public.is_wedding_member(
+      ((storage.foldername(name))[1])::uuid
     )
   );

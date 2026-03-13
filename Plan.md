@@ -292,7 +292,12 @@ Payments:
 
 Email:
 
-- Resend (transactional emails: contact form, post-wedding export offer)
+- Resend (transactional emails via Supabase Edge Functions):
+  - Guest RSVP invitations (batch email with personalized RSVP link)
+  - Partner/coordinator invitations (invite collaborators to the wedding workspace)
+  - Task reminders (upcoming due dates)
+  - Post-wedding memory export offer (1 week after wedding date)
+  - Contact support form
 
 Deployment:
 
@@ -526,6 +531,9 @@ POST /functions/v1/create-checkout — Stripe checkout session
 POST /functions/v1/submit-rsvp — public RSVP submission
 POST /functions/v1/export-data — generate CSV/PDF export
 POST /functions/v1/contact-support — send support email via Resend
+POST /functions/v1/send-rsvp-invites — batch email RSVP links to guests via Resend
+POST /functions/v1/send-partner-invite — invite partner/coordinator via email
+POST /functions/v1/send-task-reminders — email upcoming task reminders
 ```
 
 ---
@@ -628,6 +636,57 @@ If support volume grows, add a ticket system later.
 
 ---
 
+# Email System
+
+All emails sent via **Resend** through Supabase Edge Functions. No emails sent from the frontend.
+
+## Guest RSVP Invitations
+
+Couples can send personalized RSVP invitation emails to guests directly from the Guests page.
+
+- **Edge function:** `send-rsvp-invites`
+- **Flow:** Select guests → click "Send Invitations" → edge function sends batch emails
+- **Email content:** Wedding name, date, location, personalized RSVP link (`/rsvp/:slug?guest=:guest_id`)
+- **Tracking:** `guests` table gets `invitation_sent_at` column to track who was invited
+- **Limits:** Free tier can send to up to 30 guests; premium unlimited
+- **Rate limiting:** Max 50 emails per request, cooldown between batches
+
+## Partner/Coordinator Invitations
+
+Wedding owners can invite a partner or coordinator to collaborate on the wedding workspace.
+
+- **Edge function:** `send-partner-invite`
+- **Flow:** Settings page → "Invite Partner" → enter email → sends invite email
+- **Email content:** Invitation to join the wedding workspace with a signup/login link
+- **On accept:** Creates `wedding_members` row with appropriate role (`partner` or `coordinator`)
+- **Schema:** `wedding_invites` table tracks pending invitations (email, role, token, expires_at)
+
+## Task Reminders
+
+Automated email reminders for upcoming wedding tasks.
+
+- **Edge function:** `send-task-reminders` (called via Supabase CRON or manually)
+- **Trigger:** Tasks due within 7 days that haven't been completed
+- **Email content:** List of upcoming tasks with due dates
+- **Frequency:** Weekly digest or on-demand from Timeline page
+
+## Post-Wedding Memory Export Offer
+
+- **Trigger:** 1 week after `wedding_date`
+- **Email content:** "Your wedding has passed! Export your planning memories for $14.99"
+- **Implementation:** Supabase CRON job or scheduled edge function
+
+## Email Templates
+
+All emails use a consistent warm, wedding-themed design matching the app's branding:
+
+- Playfair Display for headings
+- Warm color palette (terracotta, blush, sage)
+- WedPlan logo and footer
+- Mobile-responsive HTML templates
+
+---
+
 # Data Export
 
 Because couples abandon the app after the wedding, easy data export builds trust.
@@ -665,6 +724,8 @@ Keep it simple. No Datadog or Logtail needed at this scale.
 - Wedding workspace creation (auto-generated timeline)
 - Dashboard with countdown and overview widgets
 - Guest manager (CRUD + table view)
+- **Tests:** Landing page rendering, Login/Signup form validation + rendering,
+  plan-limits unit tests, wedding-tasks-template unit tests, cn() utility tests
 
 ## Phase 2 — Planning Tools
 
@@ -672,13 +733,19 @@ Keep it simple. No Datadog or Logtail needed at this scale.
 - Budget tracker with visual overview
 - Task manager (auto-generated + custom tasks)
 - File uploads
+- **Tests:** Supplier form validation + rendering, Budget form/table tests,
+  Task list/form tests, FileUpload component tests, useFiles hook tests
 
-## Phase 3 — Growth Engine
+## Phase 3 — Growth Engine + Payments
 
 - Public RSVP page (beautiful, mobile-friendly)
 - "Powered by [AppName]" footer on RSVP page
 - Wedding website (premium one-page site)
 - Stripe payment integration
+- Guest RSVP invitations via email (send-rsvp-invites edge function)
+- Partner/coordinator invitations (send-partner-invite edge function, wedding_invites table)
+- **Tests:** RSVP page rendering + form submission, Wedding website rendering,
+  Stripe price ID mapping tests, Pricing page rendering, email invitation tests
 
 ## Phase 4 — Polish + Launch
 
@@ -686,8 +753,11 @@ Keep it simple. No Datadog or Logtail needed at this scale.
 - Data export (all formats)
 - Contact support form
 - Audit logging
+- Task reminders via email (send-task-reminders edge function)
+- Post-wedding memory export email (scheduled after wedding date)
 - UI polish and mobile responsiveness
-- Testing and launch
+- **Tests:** CSV parsing/generation unit tests, audit logging utility tests,
+  error boundary tests, email template tests, full test suite pass before launch
 
 ---
 

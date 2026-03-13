@@ -145,12 +145,15 @@ export default function CreateWedding() {
                       <Calendar
                         mode="single"
                         selected={field.value}
+                        defaultMonth={field.value || new Date()}
                         onSelect={(date) => {
                           field.onChange(date)
                           setIsDateOpen(false)
                         }}
                         disabled={(date) => date < new Date()}
                         captionLayout="dropdown"
+                        startMonth={new Date()}
+                        endMonth={new Date(new Date().getFullYear() + 5, 11)}
                       />
                     </PopoverContent>
                   </Popover>

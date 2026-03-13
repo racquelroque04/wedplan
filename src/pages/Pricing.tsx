@@ -3,7 +3,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { useWedding } from '@/hooks/useWedding'
+import { useCheckout } from '@/hooks/useCheckout'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
 
 const plans = [
   {
@@ -40,7 +42,16 @@ const plans = [
 
 export default function Pricing() {
   const { wedding } = useWedding()
+  const { checkout, isLoading } = useCheckout()
   const isPremium = wedding?.is_premium ?? false
+
+  async function handleUpgrade() {
+    try {
+      await checkout('premium')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to start checkout')
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -87,9 +98,14 @@ export default function Pricing() {
               <Button
                 className="w-full"
                 variant={plan.highlighted ? 'default' : 'outline'}
-                disabled={(!plan.highlighted) || isPremium}
+                disabled={(!plan.highlighted) || isPremium || isLoading}
+                onClick={plan.highlighted ? handleUpgrade : undefined}
               >
-                {isPremium && plan.highlighted ? 'Already Premium' : plan.cta}
+                {isPremium && plan.highlighted
+                  ? 'Already Premium'
+                  : isLoading && plan.highlighted
+                    ? 'Redirecting...'
+                    : plan.cta}
               </Button>
             </CardContent>
           </Card>

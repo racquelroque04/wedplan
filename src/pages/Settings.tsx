@@ -6,14 +6,23 @@ import { useAuth } from '@/hooks/useAuth'
 import { useProfile } from '@/hooks/useProfile'
 import { useWedding } from '@/hooks/useWedding'
 import { getPlanType } from '@/lib/plan-limits'
-import { useNavigate } from 'react-router-dom'
+import { useCheckout } from '@/hooks/useCheckout'
+import { toast } from 'sonner'
 
 export default function Settings() {
   const { user } = useAuth()
   const { profile } = useProfile()
   const { wedding } = useWedding()
-  const navigate = useNavigate()
+  const { checkout, isLoading } = useCheckout()
   const planType = getPlanType(wedding?.is_premium ?? false)
+
+  async function handleUpgrade() {
+    try {
+      await checkout('premium')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to start checkout')
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -59,9 +68,9 @@ export default function Settings() {
               <p className="mb-3 text-sm text-warm-500">
                 Upgrade to unlock unlimited guests, file uploads, wedding website, and more.
               </p>
-              <Button onClick={() => navigate('/pricing')}>
+              <Button onClick={handleUpgrade} disabled={isLoading}>
                 <Crown className="mr-2 h-4 w-4" />
-                Upgrade to Premium — $59
+                {isLoading ? 'Redirecting...' : 'Upgrade to Premium — $59'}
               </Button>
             </div>
           )}

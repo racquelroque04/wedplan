@@ -2,12 +2,12 @@ import { APP_MODE, STRIPE_PUBLISHABLE_KEY } from './env'
 
 const PRICE_IDS = {
   development: {
-    premium: 'price_test_premium',
-    memoryExport: 'price_test_memory_export',
+    premium: 'price_1TAS29KTCCGa1KQWYNTDdGA8',
+    memoryExport: 'price_1TAS3EKTCCGa1KQWamqWOoKf',
   },
   staging: {
-    premium: 'price_test_premium',
-    memoryExport: 'price_test_memory_export',
+    premium: 'price_1TAS29KTCCGa1KQWYNTDdGA8',
+    memoryExport: 'price_1TAS3EKTCCGa1KQWamqWOoKf',
   },
   production: {
     premium: 'price_live_premium',

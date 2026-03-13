@@ -12,6 +12,8 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
+import PlanGate from '@/components/layout/PlanGate'
+import FileUpload from '@/components/suppliers/FileUpload'
 import type { Supplier, SupplierCategory, SupplierStatus } from '@/types'
 
 const categories: SupplierCategory[] = [
@@ -140,6 +142,11 @@ export default function SupplierForm({ open, onOpenChange, supplier, onSubmit }:
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" {...register('notes')} />
           </div>
+          {supplier && (
+            <PlanGate feature="File Uploads">
+              <FileUpload linkedEntityType="supplier" linkedEntityId={supplier.id} />
+            </PlanGate>
+          )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit">{supplier ? 'Save' : 'Add Supplier'}</Button>

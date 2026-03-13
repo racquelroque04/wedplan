@@ -7,8 +7,10 @@ import {
   CalendarCheck,
   Settings,
   Heart,
+  Crown,
 } from 'lucide-react'
 import { useWedding } from '@/hooks/useWedding'
+import { getPlanType } from '@/lib/plan-limits'
 import { cn } from '@/lib/utils'
 
 const navItems = [
@@ -18,10 +20,12 @@ const navItems = [
   { to: '/budget', label: 'Budget', icon: Wallet },
   { to: '/timeline', label: 'Timeline', icon: CalendarCheck },
   { to: '/settings', label: 'Settings', icon: Settings },
+  { to: '/pricing', label: 'Pricing', icon: Crown },
 ]
 
 export default function MobileNav() {
   const { wedding } = useWedding()
+  const planType = getPlanType(wedding?.is_premium ?? false)
 
   return (
     <div className="flex h-full flex-col bg-warm-50">
@@ -51,6 +55,23 @@ export default function MobileNav() {
           </NavLink>
         ))}
       </nav>
+
+      <div className="border-t border-warm-200 px-5 py-3">
+        {planType === 'premium' ? (
+          <div className="flex items-center gap-2">
+            <Crown className="h-4 w-4 text-gold-500" />
+            <span className="text-xs font-medium text-warm-700">Premium Plan</span>
+          </div>
+        ) : (
+          <NavLink
+            to="/pricing"
+            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-warm-600 transition-colors hover:bg-warm-100"
+          >
+            <Crown className="h-4 w-4 text-gold-500" />
+            <span>Free Plan — <span className="text-primary-600">Upgrade</span></span>
+          </NavLink>
+        )}
+      </div>
     </div>
   )
 }

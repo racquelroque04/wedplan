@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom'
 import { useWedding } from '@/hooks/useWedding'
 import CountdownCard from '@/components/dashboard/CountdownCard'
 import RSVPSummaryCard from '@/components/dashboard/RSVPSummaryCard'
@@ -17,11 +18,7 @@ export default function Dashboard() {
   }
 
   if (!wedding) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <p className="text-warm-500">No wedding found. Create one to get started.</p>
-      </div>
-    )
+    return <Navigate to="/create-wedding" replace />
   }
 
   return (

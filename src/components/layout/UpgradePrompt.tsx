@@ -1,13 +1,22 @@
 import { Crown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useNavigate } from 'react-router-dom'
+import { useCheckout } from '@/hooks/useCheckout'
+import { toast } from 'sonner'
 
 interface UpgradePromptProps {
   feature: string
 }
 
 export default function UpgradePrompt({ feature }: UpgradePromptProps) {
-  const navigate = useNavigate()
+  const { checkout, isLoading } = useCheckout()
+
+  async function handleUpgrade() {
+    try {
+      await checkout('premium')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to start checkout')
+    }
+  }
 
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-warm-200 bg-white p-8 text-center">
@@ -21,9 +30,9 @@ export default function UpgradePrompt({ feature }: UpgradePromptProps) {
         {feature} is available on the Premium plan. Upgrade for just $59 one-time to unlock
         unlimited guests, file uploads, wedding website, and more.
       </p>
-      <Button onClick={() => navigate('/pricing')}>
+      <Button onClick={handleUpgrade} disabled={isLoading}>
         <Crown className="mr-2 h-4 w-4" />
-        Upgrade Now
+        {isLoading ? 'Redirecting...' : 'Upgrade Now'}
       </Button>
     </div>
   )
